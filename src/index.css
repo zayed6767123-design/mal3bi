@@ -1,0 +1,131 @@
+@import "tailwindcss";
+
+@theme {
+  /* Cool Olive Neutrals (زيتي بارد بارد) */
+  --color-olive-950: #1b231f;
+  --color-olive-900: #232c28;
+  --color-olive-850: #29342f;
+  --color-olive-800: #313e38;
+  --color-olive-750: #3a4942;
+  --color-olive-700: #45564e;
+  --color-olive-600: #5a6d64;
+  --color-olive-500: #73887e;
+  --color-olive-400: #93a79d;
+  --color-olive-300: #bac9c1;
+  --color-olive-200: #dae3de;
+
+  /* Soft Linen Beige Accent (بيج هادئ وأنيق) */
+  --color-beige-100: #f7f3eb;
+  --color-beige-200: #eee6d6;
+  --color-beige-300: #e2d6be;
+  --color-beige-400: #d1c1a3;
+  --color-beige-500: #b9a786;
+
+  /* Typography */
+  --font-cairo: "Cairo", system-ui, sans-serif;
+  --font-tajawal: "Tajawal", system-ui, sans-serif;
+}
+
+:root {
+  color-scheme: dark;
+  --bg-canvas: #232c28;
+  --bg-surface: #2c3732;
+  --bg-elevated: #34423c;
+  --border-beige: rgba(226, 214, 190, 0.22);
+  --border-olive: rgba(186, 201, 193, 0.14);
+  --accent-beige: #e2d6be;
+  --text-primary: #f2ede3;
+  --text-secondary: #c9d2cc;
+  --text-muted: #98a8a0;
+}
+
+@layer base {
+  html {
+    font-family: var(--font-tajawal);
+    background-color: var(--bg-canvas);
+    color: var(--text-primary);
+    scroll-behavior: smooth;
+    overflow-x: hidden;
+  }
+
+  body {
+    overflow-x: hidden;
+  }
+
+  h1, h2, h3, h4, button, input, select {
+    font-family: var(--font-cairo);
+  }
+}
+
+.font-cairo {
+  font-family: var(--font-cairo);
+}
+
+.font-tajawal {
+  font-family: var(--font-tajawal);
+}
+
+.tabular-nums {
+  font-variant-numeric: tabular-nums;
+}
+
+/* Remove ugly browser number spinners for clean price entry */
+input[type="number"]::-webkit-outer-spin-button,
+input[type="number"]::-webkit-inner-spin-button {
+  -webkit-appearance: none;
+  margin: 0;
+}
+input[type="number"] {
+  -moz-appearance: textfield;
+}
+
+/* Compositor-only smooth reveal */
+@keyframes cardRevealIn {
+  from {
+    opacity: 0;
+    transform: translateY(8px) scale(0.985);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+@keyframes subtleFadeIn {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+.animate-card-reveal {
+  animation: cardRevealIn 200ms cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+
+.animate-subtle-fade {
+  animation: subtleFadeIn 160ms cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+
+::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+::-webkit-scrollbar-track {
+  background: #232c28;
+}
+::-webkit-scrollbar-thumb {
+  background: #45564e;
+  border-radius: 9999px;
+}
+::-webkit-scrollbar-thumb:hover {
+  background: #5a6d64;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .animate-card-reveal,
+  .animate-subtle-fade {
+    animation: none;
+  }
+}

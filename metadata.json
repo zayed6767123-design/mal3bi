@@ -1,0 +1,6 @@
+{
+  "name": "تشكيلتي",
+  "description": "لعبة مزاد كرة القدم 1 ضد 1 لبناء أفضل خماسي أو سداسي أو تشكيلة 11 لاعب من نجوم الدوريات العربية والأردنية والسعودية والخمس الكبرى.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
