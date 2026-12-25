@@ -187,7 +187,7 @@ export function OnlineLobbyScreen({
             <div className="text-[11px] font-tajawal text-[#BAC9C1]">رمز الغرفة</div>
             <div
               dir="ltr"
-              className="font-cairo font-extrabold text-3xl sm:text-4xl tracking-[0.28em] text-[#E2D6BE] tabular-nums select-all"
+              className="font-cairo font-extrabold text-3xl sm:text-4xl tracking-[0.28em] text-[#E2D6BE] tabular-nums select-all allow-select"
             >
               {snapshot.roomCode}
             </div>
@@ -217,10 +217,10 @@ export function OnlineLobbyScreen({
               <Share2 className="h-4 w-4" />
               مشاركة الدعوة
             </button>
-            <p className="text-[10px] font-tajawal text-[#9EB0A6]">
+            <p className="text-[11px] font-tajawal text-[#9EB0A6]">
               سناب شات · إنستغرام · واتساب · الرسائل · أو أي تطبيق
             </p>
-            <p className="text-[10px] font-tajawal text-[#BAC9C1]/85">
+            <p className="text-[11px] font-tajawal text-[#BAC9C1]/85">
               إذا فتح الرابط بالمتصفح بدل التطبيق المنزّل، اكتب رمز الغرفة داخل التطبيق.
             </p>
             <div className="grid grid-cols-3 gap-1.5 pt-0.5">
@@ -228,7 +228,7 @@ export function OnlineLobbyScreen({
                 href={whatsappHref}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="min-h-[36px] rounded-lg border border-[#45564E] bg-[#2B3631] px-2 text-[11px] font-cairo font-bold text-[#E7FBEF] inline-flex items-center justify-center gap-1 hover:border-[#25D366]/60 transition-colors"
+                className="min-h-[36px] rounded-lg border border-[#45564E] bg-[#2B3631] px-2 text-xs font-cairo font-bold text-[#E7FBEF] inline-flex items-center justify-center gap-1 hover:border-[#25D366]/60 transition-colors"
               >
                 <MessageCircle className="h-3.5 w-3.5 text-[#6BE59B] shrink-0" />
                 واتساب
@@ -237,7 +237,7 @@ export function OnlineLobbyScreen({
                 href={telegramHref}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="min-h-[36px] rounded-lg border border-[#45564E] bg-[#2B3631] px-2 text-[11px] font-cairo font-bold text-[#E5F4FD] inline-flex items-center justify-center gap-1 hover:border-[#5CB8EB]/60 transition-colors"
+                className="min-h-[36px] rounded-lg border border-[#45564E] bg-[#2B3631] px-2 text-xs font-cairo font-bold text-[#E5F4FD] inline-flex items-center justify-center gap-1 hover:border-[#5CB8EB]/60 transition-colors"
               >
                 <Send className="h-3.5 w-3.5 text-[#7AC8F5] shrink-0" />
                 تيليجرام
@@ -245,7 +245,7 @@ export function OnlineLobbyScreen({
               <button
                 type="button"
                 onClick={handleCopyInvite}
-                className="min-h-[36px] rounded-lg border border-[#45564E] bg-[#2B3631] px-2 text-[11px] font-cairo font-bold text-[#F2EDE3] inline-flex items-center justify-center gap-1 cursor-pointer hover:border-[#E2D6BE]/60 transition-colors"
+                className="min-h-[36px] rounded-lg border border-[#45564E] bg-[#2B3631] px-2 text-xs font-cairo font-bold text-[#F2EDE3] inline-flex items-center justify-center gap-1 cursor-pointer hover:border-[#E2D6BE]/60 transition-colors"
               >
                 {copiedInvite ? (
                   <Check className="h-3.5 w-3.5 text-[#E2D6BE] shrink-0" />
@@ -275,14 +275,14 @@ export function OnlineLobbyScreen({
                     s ? `${accent} bg-[#232C28]` : 'border-dashed border-[#45564E] bg-[#202925]/70'
                   }`}
                 >
-                  <div className="text-[10px] font-tajawal text-[#9EB0A6]">
+                  <div className="text-[11px] font-tajawal text-[#9EB0A6]">
                     {seatIdx === snapshot.hostSeat ? 'صاحب الغرفة' : 'الضيف'}
                     {isMe ? ' · أنت' : ''}
                   </div>
                   <div className="font-cairo font-bold text-sm text-[#F5EFE4] truncate">
                     {s ? s.name : 'بانتظار صاحبك...'}
                   </div>
-                  <div className="inline-flex items-center gap-1 text-[10px] font-tajawal text-[#BAC9C1]">
+                  <div className="inline-flex items-center gap-1 text-[11px] font-tajawal text-[#BAC9C1]">
                     {s ? (
                       s.connected ? (
                         <>
@@ -404,7 +404,7 @@ export function OnlineLobbyScreen({
               onChange={(e) => setMyName(e.target.value)}
               maxLength={16}
               placeholder="أحمد"
-              className="w-full h-11 rounded-xl border border-[#45564E] bg-[#202925] px-3 text-sm font-cairo font-semibold text-[#F5EFE4] placeholder:text-[#73887E] focus:border-[#E2D6BE] focus:outline-none"
+              className="w-full h-11 rounded-xl border border-[#45564E] bg-[#202925] px-3 text-base font-cairo font-semibold text-[#F5EFE4] placeholder:text-[#73887E] focus:border-[#E2D6BE] focus:outline-none"
             />
           </label>
 
@@ -427,7 +427,7 @@ export function OnlineLobbyScreen({
                     }`}
                   >
                     <div className="font-cairo font-bold text-xs whitespace-nowrap">{info.shortAr}</div>
-                    <div className={`text-[10px] font-tajawal ${active ? 'text-[#2B3631]' : 'text-[#9EB0A6]'}`}>
+                    <div className={`text-[11px] font-tajawal ${active ? 'text-[#2B3631]' : 'text-[#9EB0A6]'}`}>
                       {info.count} لاعبين
                     </div>
                   </button>
@@ -564,7 +564,7 @@ export function OnlineLobbyScreen({
               onChange={(e) => setMyName(e.target.value)}
               maxLength={16}
               placeholder="زيد"
-              className="w-full h-11 rounded-xl border border-[#45564E] bg-[#202925] px-3 text-sm font-cairo font-semibold text-[#F5EFE4] placeholder:text-[#73887E] focus:border-[#E2D6BE] focus:outline-none"
+              className="w-full h-11 rounded-xl border border-[#45564E] bg-[#202925] px-3 text-base font-cairo font-semibold text-[#F5EFE4] placeholder:text-[#73887E] focus:border-[#E2D6BE] focus:outline-none"
             />
           </label>
 

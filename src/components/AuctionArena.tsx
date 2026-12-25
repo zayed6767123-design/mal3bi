@@ -286,7 +286,7 @@ export function AuctionArena({
                       <span className="truncate">{side.name}</span>
                     </span>
                     <span
-                      className={`font-tajawal text-[11px] tabular-nums ${
+                      className={`font-tajawal text-xs tabular-nums ${
                         active ? 'opacity-80' : 'text-[#9EB0A6]'
                       }`}
                     >

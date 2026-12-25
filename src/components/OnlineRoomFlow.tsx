@@ -597,7 +597,7 @@ export function OnlineRoomFlow({
       <div className="mx-auto max-w-5xl px-3 sm:px-6 pt-3">
         <div className="rounded-2xl border border-[#E2D6BE]/30 bg-[#2B3631] p-3 flex flex-wrap items-center justify-between gap-2">
           <div className="font-tajawal text-xs text-[#CFD9D3]">
-            غرفة <strong dir="ltr" className="font-cairo text-[#E2D6BE]">{snapshot.roomCode}</strong>
+            غرفة <strong dir="ltr" className="font-cairo text-[#E2D6BE] select-all allow-select">{snapshot.roomCode}</strong>
             {oppLeft ? (
               <span className="mr-2 font-cairo font-bold text-[#FF9E78]">
                 · غادر خصمك الغرفة

@@ -155,7 +155,7 @@ export function OnlineArenaScreen({
         )}
 
         {snapshot.poolNotice && snapshot.roundIndex === 0 && isBidding && (
-          <div className="rounded-xl border border-[#E2D6BE]/25 bg-[#2B3631] px-3 py-1.5 text-[11px] font-tajawal text-[#E2D6BE] text-center">
+          <div className="rounded-xl border border-[#E2D6BE]/25 bg-[#2B3631] px-3 py-1.5 text-xs font-tajawal text-[#E2D6BE] text-center">
             {snapshot.poolNotice}
           </div>
         )}
@@ -176,7 +176,7 @@ export function OnlineArenaScreen({
                   }`}
                 >
                   <span
-                    className={`font-bold text-[10px] truncate max-w-[78px] ${
+                    className={`font-bold text-xs truncate max-w-[84px] ${
                       isMine ? 'text-[#E2D6BE]' : 'text-[#FF9E78]'
                     }`}
                   >
@@ -327,7 +327,7 @@ export function OnlineArenaScreen({
             </div>
 
             {errorMsg && (
-              <div className="rounded-lg border border-[#E0784D]/55 bg-[#3B2620] px-2.5 py-1.5 text-[11px] font-tajawal text-[#FFD8CA] text-center">
+              <div className="rounded-lg border border-[#E0784D]/55 bg-[#3B2620] px-2.5 py-1.5 text-xs font-tajawal text-[#FFD8CA] text-center">
                 {errorMsg}
               </div>
             )}
@@ -346,7 +346,7 @@ export function OnlineArenaScreen({
                     className="min-h-[46px] rounded-xl border border-[#E2D6BE]/45 bg-[#2B3631] hover:bg-[#3A4A43] active:scale-[0.97] disabled:opacity-35 disabled:cursor-not-allowed text-center transition cursor-pointer"
                   >
                     <div className="font-cairo font-extrabold text-sm text-[#E2D6BE]" dir="ltr">+{inc}</div>
-                    <div className="font-tajawal text-[10px] text-[#C9D2CC] tabular-nums">{targetAmount}M</div>
+                    <div className="font-tajawal text-xs text-[#C9D2CC] tabular-nums">{targetAmount}M</div>
                   </button>
                 );
               })}
@@ -358,7 +358,7 @@ export function OnlineArenaScreen({
                 type="button"
                 disabled={dockLocked}
                 onClick={onFold}
-                className="min-h-[44px] rounded-xl border border-[#E0784D]/55 bg-[#3B2620] hover:bg-[#4B3028] disabled:opacity-35 disabled:cursor-not-allowed text-[#FFD8CA] font-cairo font-extrabold text-[11px] sm:text-xs inline-flex items-center justify-center gap-1 px-2 cursor-pointer transition leading-tight text-center"
+                className="min-h-[44px] rounded-xl border border-[#E0784D]/55 bg-[#3B2620] hover:bg-[#4B3028] disabled:opacity-35 disabled:cursor-not-allowed text-[#FFD8CA] font-cairo font-extrabold text-xs inline-flex items-center justify-center gap-1 px-2 cursor-pointer transition leading-tight text-center"
               >
                 <Hand className="h-3.5 w-3.5 shrink-0" />
                 <span className="truncate">

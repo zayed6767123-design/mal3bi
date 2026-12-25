@@ -224,7 +224,7 @@ export function SummaryScreen({
             >
               {eval1.avgRating}
             </div>
-            <div className="text-[10px] text-[#9EB0A6] font-tajawal">معدل التشكيلة</div>
+            <div className="text-[11px] text-[#9EB0A6] font-tajawal">معدل التشكيلة</div>
           </div>
           <div className="px-2 flex items-center justify-center font-cairo font-bold text-sm text-[#93A79D]">
             ضد
@@ -238,7 +238,7 @@ export function SummaryScreen({
             >
               {eval2.avgRating}
             </div>
-            <div className="text-[10px] text-[#9EB0A6] font-tajawal">معدل التشكيلة</div>
+            <div className="text-[11px] text-[#9EB0A6] font-tajawal">معدل التشكيلة</div>
           </div>
         </div>
 

@@ -93,7 +93,7 @@ export function GroupsScreen({
             }}
             maxLength={24}
             placeholder="مثال: أنا وأخوي"
-            className="w-full h-10 rounded-xl border border-[#45564E] bg-[#202925] px-3 text-sm font-cairo font-semibold text-[#F5EFE4] placeholder:text-[#73887E] focus:border-[#E2D6BE] focus:outline-none focus:ring-1 focus:ring-[#E2D6BE]"
+            className="w-full h-10 rounded-xl border border-[#45564E] bg-[#202925] px-3 text-base font-cairo font-semibold text-[#F5EFE4] placeholder:text-[#73887E] focus:border-[#E2D6BE] focus:outline-none focus:ring-1 focus:ring-[#E2D6BE]"
           />
         </label>
 
@@ -111,7 +111,7 @@ export function GroupsScreen({
               }}
               maxLength={16}
               placeholder="أحمد"
-              className="w-full h-10 rounded-xl border border-[#45564E] bg-[#202925] px-3 text-sm font-cairo font-semibold text-[#F5EFE4] placeholder:text-[#73887E] focus:border-[#E2D6BE] focus:outline-none focus:ring-1 focus:ring-[#E2D6BE]"
+              className="w-full h-10 rounded-xl border border-[#45564E] bg-[#202925] px-3 text-base font-cairo font-semibold text-[#F5EFE4] placeholder:text-[#73887E] focus:border-[#E2D6BE] focus:outline-none focus:ring-1 focus:ring-[#E2D6BE]"
             />
           </label>
 
@@ -128,7 +128,7 @@ export function GroupsScreen({
               }}
               maxLength={16}
               placeholder="زيد"
-              className="w-full h-10 rounded-xl border border-[#45564E] bg-[#202925] px-3 text-sm font-cairo font-semibold text-[#F5EFE4] placeholder:text-[#73887E] focus:border-[#E2D6BE] focus:outline-none focus:ring-1 focus:ring-[#E2D6BE]"
+              className="w-full h-10 rounded-xl border border-[#45564E] bg-[#202925] px-3 text-base font-cairo font-semibold text-[#F5EFE4] placeholder:text-[#73887E] focus:border-[#E2D6BE] focus:outline-none focus:ring-1 focus:ring-[#E2D6BE]"
             />
           </label>
         </div>
@@ -173,7 +173,7 @@ export function GroupsScreen({
                       onChange={(e) => setEditName(e.target.value)}
                       maxLength={24}
                       placeholder="اسم المجموعة"
-                      className="w-full h-9 rounded-lg border border-[#E2D6BE]/70 bg-[#202925] px-2.5 text-sm font-cairo font-bold text-[#F5EFE4] focus:outline-none"
+                      className="w-full h-10 rounded-lg border border-[#E2D6BE]/70 bg-[#202925] px-2.5 text-base font-cairo font-bold text-[#F5EFE4] focus:outline-none"
                     />
                     <div className="grid grid-cols-2 gap-2">
                       <input
@@ -182,7 +182,7 @@ export function GroupsScreen({
                         onChange={(e) => setEditP1(e.target.value)}
                         maxLength={16}
                         placeholder="اللاعب الأول"
-                        className="w-full h-9 rounded-lg border border-[#45564E] bg-[#202925] px-2.5 text-xs font-cairo font-semibold text-[#F5EFE4] focus:border-[#E2D6BE] focus:outline-none"
+                        className="w-full h-10 rounded-lg border border-[#45564E] bg-[#202925] px-2.5 text-base font-cairo font-semibold text-[#F5EFE4] focus:border-[#E2D6BE] focus:outline-none"
                       />
                       <input
                         type="text"
@@ -190,7 +190,7 @@ export function GroupsScreen({
                         onChange={(e) => setEditP2(e.target.value)}
                         maxLength={16}
                         placeholder="اللاعب الثاني"
-                        className="w-full h-9 rounded-lg border border-[#45564E] bg-[#202925] px-2.5 text-xs font-cairo font-semibold text-[#F5EFE4] focus:border-[#E2D6BE] focus:outline-none"
+                        className="w-full h-10 rounded-lg border border-[#45564E] bg-[#202925] px-2.5 text-base font-cairo font-semibold text-[#F5EFE4] focus:border-[#E2D6BE] focus:outline-none"
                       />
                     </div>
                     <div className="flex items-center justify-end gap-1.5">

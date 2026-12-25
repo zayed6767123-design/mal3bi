@@ -192,7 +192,7 @@ export function SetupScreen({
                   }}
                   maxLength={16}
                   placeholder="أحمد"
-                  className="w-full h-10 sm:h-11 rounded-xl border border-[#45564E] bg-[#202925] px-3 text-sm font-cairo font-semibold text-[#F5EFE4] placeholder:text-[#73887E] focus:border-[#E2D6BE] focus:outline-none focus:ring-1 focus:ring-[#E2D6BE]"
+                  className="w-full h-10 sm:h-11 rounded-xl border border-[#45564E] bg-[#202925] px-3 text-base font-cairo font-semibold text-[#F5EFE4] placeholder:text-[#73887E] focus:border-[#E2D6BE] focus:outline-none focus:ring-1 focus:ring-[#E2D6BE]"
                 />
               </label>
 
@@ -209,7 +209,7 @@ export function SetupScreen({
                   }}
                   maxLength={16}
                   placeholder="زيد"
-                  className="w-full h-10 sm:h-11 rounded-xl border border-[#45564E] bg-[#202925] px-3 text-sm font-cairo font-semibold text-[#F5EFE4] placeholder:text-[#73887E] focus:border-[#E2D6BE] focus:outline-none focus:ring-1 focus:ring-[#E2D6BE]"
+                  className="w-full h-10 sm:h-11 rounded-xl border border-[#45564E] bg-[#202925] px-3 text-base font-cairo font-semibold text-[#F5EFE4] placeholder:text-[#73887E] focus:border-[#E2D6BE] focus:outline-none focus:ring-1 focus:ring-[#E2D6BE]"
                 />
               </label>
             </div>
@@ -225,7 +225,7 @@ export function SetupScreen({
                   <button
                     type="button"
                     onClick={onOpenGroups}
-                    className="text-[10px] font-tajawal text-[#E2D6BE] hover:underline whitespace-nowrap shrink-0 cursor-pointer"
+                    className="text-xs font-tajawal text-[#E2D6BE] hover:underline whitespace-nowrap shrink-0 cursor-pointer"
                   >
                     إدارة
                   </button>
@@ -256,7 +256,7 @@ export function SetupScreen({
                 <button
                   type="button"
                   onClick={onOpenGroups}
-                  className="inline-flex items-center gap-1 text-[11px] font-tajawal text-[#BAC9C1] hover:text-[#E2D6BE] cursor-pointer"
+                  className="inline-flex items-center gap-1 text-xs font-tajawal text-[#BAC9C1] hover:text-[#E2D6BE] cursor-pointer"
                 >
                   <Users className="h-3 w-3 text-[#E2D6BE]" />
                   احفظ أسماء اللاعبين في «مجموعاتي» للاختيار السريع
@@ -289,7 +289,7 @@ export function SetupScreen({
                       {info.shortAr}
                     </div>
                     <div
-                      className={`font-tajawal text-[10px] tabular-nums whitespace-nowrap ${
+                      className={`font-tajawal text-[11px] tabular-nums whitespace-nowrap ${
                         active ? 'text-[#2B3631]' : 'text-[#9EB0A6]'
                       }`}
                     >
@@ -476,7 +476,7 @@ export function SetupScreen({
             <button
               type="button"
               onClick={onClearHistory}
-              className="text-[11px] font-tajawal text-[#BAC9C1] hover:text-[#E2D6BE] cursor-pointer"
+              className="text-xs font-tajawal text-[#BAC9C1] hover:text-[#E2D6BE] cursor-pointer"
             >
               مسح السجل
             </button>

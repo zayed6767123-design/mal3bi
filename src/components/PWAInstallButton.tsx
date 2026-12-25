@@ -34,7 +34,7 @@ export function PWAInstallButton({ className = '' }: PWAInstallButtonProps) {
       <button
         type="button"
         onClick={handleClick}
-        className={`h-8 px-2.5 rounded-lg border border-[#E2D6BE]/40 bg-[#2B3631] text-[#E2D6BE] text-[11px] font-cairo font-bold hover:border-[#E2D6BE]/80 hover:bg-[#34423C] transition-colors inline-flex items-center gap-1 whitespace-nowrap cursor-pointer ${className}`}
+        className={`h-8 px-2.5 rounded-lg border border-[#E2D6BE]/40 bg-[#2B3631] text-[#E2D6BE] text-xs font-cairo font-bold hover:border-[#E2D6BE]/80 hover:bg-[#34423C] transition-colors inline-flex items-center gap-1 whitespace-nowrap cursor-pointer ${className}`}
       >
         <Download className="h-3.5 w-3.5 shrink-0" />
         <span>تنزيل اللعبة</span>
@@ -79,7 +79,7 @@ export function PWAInstallButton({ className = '' }: PWAInstallButtonProps) {
                       <div className="font-cairo font-extrabold text-xs text-[#FFD8CA]">
                         افتحها في Safari أولاً
                       </div>
-                      <p className="font-tajawal text-[11px] text-[#FFE2D6]/90 leading-relaxed">
+                      <p className="font-tajawal text-xs text-[#FFE2D6]/90 leading-relaxed">
                         المتصفح داخل التطبيق لا يدعم التنزيل مباشرة. اضغط القائمة واختر فتح في Safari.
                       </p>
                     </div>
@@ -93,7 +93,7 @@ export function PWAInstallButton({ className = '' }: PWAInstallButtonProps) {
                     </div>
                     <div className="text-xs font-tajawal text-[#F2EDE3] leading-snug">
                       <span className="font-cairo font-bold text-[#E2D6BE]">1. المشاركة</span>
-                      <div className="text-[11px] text-[#BAC9C1]">اضغط أيقونة المشاركة بشريط المتصفح (Safari / Chrome)</div>
+                      <div className="text-xs text-[#BAC9C1]">اضغط أيقونة المشاركة بشريط المتصفح (Safari / Chrome)</div>
                     </div>
                   </li>
 
@@ -103,7 +103,7 @@ export function PWAInstallButton({ className = '' }: PWAInstallButtonProps) {
                     </div>
                     <div className="text-xs font-tajawal text-[#F2EDE3] leading-snug">
                       <span className="font-cairo font-bold text-[#E2D6BE]">2. إضافة للشاشة الرئيسية</span>
-                      <div className="text-[11px] text-[#BAC9C1]">انزل بالقائمة واخترها</div>
+                      <div className="text-xs text-[#BAC9C1]">انزل بالقائمة واخترها</div>
                     </div>
                   </li>
 
@@ -113,7 +113,7 @@ export function PWAInstallButton({ className = '' }: PWAInstallButtonProps) {
                     </div>
                     <div className="text-xs font-tajawal text-[#F2EDE3] leading-snug">
                       <span className="font-cairo font-bold text-[#E2D6BE]">3. إضافة</span>
-                      <div className="text-[11px] text-[#BAC9C1]">بتنزل اللعبة وتفتح ملء الشاشة</div>
+                      <div className="text-xs text-[#BAC9C1]">بتنزل اللعبة وتفتح ملء الشاشة</div>
                     </div>
                   </li>
                 </ol>
@@ -129,7 +129,7 @@ export function PWAInstallButton({ className = '' }: PWAInstallButtonProps) {
                     <div className="font-cairo font-extrabold text-xs text-[#FFD8CA]">
                       افتحها في Chrome
                     </div>
-                    <p className="font-tajawal text-[11px] text-[#FFE2D6]/90 leading-relaxed">
+                    <p className="font-tajawal text-xs text-[#FFE2D6]/90 leading-relaxed">
                       المتصفح داخل التطبيق لا يعرض نافذة التثبيت. افتح الرابط في Chrome واضغط القائمة ثم تثبيت التطبيق.
                     </p>
                   </div>

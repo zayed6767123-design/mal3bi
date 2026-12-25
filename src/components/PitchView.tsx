@@ -65,7 +65,7 @@ export function PitchView({
               >
                 <div
                   className={`${
-                    isSmall ? 'h-8 w-8 text-[9px]' : 'h-10 w-10 text-[10px]'
+                    isSmall ? 'h-9 w-9 text-[11px]' : 'h-10 w-10 text-[11px]'
                   } rounded-full border border-dashed border-[#E2D6BE]/55 bg-[#1B231F]/65 flex items-center justify-center font-cairo font-semibold text-[#E2D6BE]/85`}
                 >
                   {slot.shortAr}
@@ -92,13 +92,13 @@ export function PitchView({
               />
               <span
                 className={`mt-0.5 max-w-[82px] sm:max-w-[96px] truncate rounded bg-[#1D2622]/90 px-1.5 py-0.5 font-cairo font-bold text-[#F5EFE4] shadow ring-1 ring-[#E2D6BE]/25 ${
-                  isSmall ? 'text-[9px] sm:text-[10px]' : 'text-[10px] sm:text-[11px]'
+                  isSmall ? 'text-[9px] sm:text-[10px]' : 'text-[11px]'
                 }`}
               >
                 {shortName}
               </span>
               <span
-                className={`font-cairo font-semibold tabular-nums bg-[#2C3732]/95 px-1.5 rounded-b text-[8.5px] sm:text-[9.5px] leading-tight ${
+                className={`font-cairo font-semibold tabular-nums bg-[#2C3732]/95 px-1.5 rounded-b text-[11px] leading-tight ${
                   pick.isFree ? 'text-[#BAC9C1]' : 'text-[#E2D6BE]'
                 }`}
               >

@@ -102,7 +102,7 @@ export function ImageSourcesModal({ open, onClose }: ImageSourcesModalProps) {
               value={query}
               onChange={(e) => setQuery(e.target.value)}
               placeholder="ابحث باسم اللاعب أو المصور أو الرخصة..."
-              className="w-full h-10 rounded-xl border border-[#45564E] bg-[#2B3631] pr-9 pl-3 text-xs sm:text-sm font-tajawal text-[#F5EFE4] placeholder:text-[#8BA095] focus:border-[#E2D6BE] focus:outline-none"
+              className="w-full h-10 rounded-xl border border-[#45564E] bg-[#2B3631] pr-9 pl-3 text-base font-tajawal text-[#F5EFE4] placeholder:text-[#8BA095] placeholder:text-xs sm:placeholder:text-sm focus:border-[#E2D6BE] focus:outline-none"
             />
           </div>
           <div className="text-[11px] font-tajawal text-[#9EB0A6] tabular-nums">

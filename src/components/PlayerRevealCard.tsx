@@ -84,19 +84,19 @@ export function PlayerRevealCard({
 
         <div className="grid grid-cols-3 divide-x divide-x-reverse divide-[#E2D6BE]/15 text-center">
           <div className="px-1.5 min-w-0">
-            <div className="text-[11px] text-[#9EB0A6] font-tajawal mb-0.5">النادي</div>
+            <div className="text-xs text-[#9EB0A6] font-tajawal mb-0.5">النادي</div>
             <div className="font-cairo font-bold text-xs text-[#F2EDE3] leading-snug truncate">
               {player.clubAr}
             </div>
           </div>
           <div className="px-1.5 min-w-0">
-            <div className="text-[11px] text-[#9EB0A6] font-tajawal mb-0.5">الدوري</div>
+            <div className="text-xs text-[#9EB0A6] font-tajawal mb-0.5">الدوري</div>
             <div className="font-cairo font-bold text-xs text-[#E2D6BE] leading-snug truncate">
               {player.leagueAr}
             </div>
           </div>
           <div className="px-1.5 min-w-0">
-            <div className="text-[11px] text-[#9EB0A6] font-tajawal mb-0.5">السابق</div>
+            <div className="text-xs text-[#9EB0A6] font-tajawal mb-0.5">السابق</div>
             <div className="font-cairo font-bold text-xs text-[#C9D2CC] leading-snug truncate">
               {player.previousClubAr}
             </div>

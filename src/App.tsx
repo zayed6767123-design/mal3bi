@@ -470,7 +470,7 @@ export default function App() {
               <button
                 type="button"
                 onClick={() => setSquadDrawerOpen(true)}
-                className="h-8 px-2.5 rounded-lg border border-[#45564E] bg-[#2B3631] text-[#F2EDE3] text-[11px] font-cairo font-bold hover:border-[#E2D6BE]/70 transition-colors inline-flex items-center gap-1 whitespace-nowrap cursor-pointer"
+                className="h-8 px-2.5 rounded-lg border border-[#45564E] bg-[#2B3631] text-[#F2EDE3] text-xs font-cairo font-bold hover:border-[#E2D6BE]/70 transition-colors inline-flex items-center gap-1 whitespace-nowrap cursor-pointer"
               >
                 <LayoutGrid className="h-3.5 w-3.5 text-[#E2D6BE]" />
                 التشكيلات
@@ -510,7 +510,7 @@ export default function App() {
                 </span>
               </div>
 
-              <span className="text-[11px] font-bold text-[#BAC9C1] tabular-nums whitespace-nowrap shrink-0 inline-flex items-center gap-1.5">
+              <span className="text-xs font-bold text-[#BAC9C1] tabular-nums whitespace-nowrap shrink-0 inline-flex items-center gap-1.5">
                 {screen === 'ONLINE' && onlineMeta && (
                   <span
                     className={`h-2 w-2 rounded-full ${

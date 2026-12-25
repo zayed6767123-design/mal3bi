@@ -46,15 +46,44 @@
     color: var(--text-primary);
     scroll-behavior: smooth;
     overflow-x: hidden;
+    overscroll-behavior: none;
   }
 
   body {
     overflow-x: hidden;
+    overscroll-behavior: none;
   }
 
   h1, h2, h3, h4, button, input, select {
     font-family: var(--font-cairo);
   }
+
+  input, textarea, select {
+    font-size: 16px;
+  }
+}
+
+/* Native-app feel ONLY when installed (standalone or fullscreen) */
+html.app-standalone,
+html.app-standalone body {
+  touch-action: pan-x pan-y;
+  -webkit-user-select: none;
+  user-select: none;
+  -webkit-touch-callout: none;
+}
+
+html.app-standalone input,
+html.app-standalone textarea,
+html.app-standalone [contenteditable="true"],
+html.app-standalone .allow-select {
+  -webkit-user-select: text;
+  user-select: text;
+  -webkit-touch-callout: default;
+}
+
+html.app-standalone .allow-select.select-all {
+  -webkit-user-select: all;
+  user-select: all;
 }
 
 .font-cairo {
