@@ -10,15 +10,34 @@ import type {
 
 export type OnlinePhase = 'WAITING' | 'BIDDING' | 'ROUND_RESULT' | 'FINISHED';
 
-export type OnlineReactionCode = 'fire' | 'shock' | 'money' | 'laugh' | 'clap' | 'hurry';
+export type OnlineReactionCode =
+  | 'fire'
+  | 'shock'
+  | 'money'
+  | 'laugh'
+  | 'clap'
+  | 'hurry'
+  | 'leave_it'
+  | 'cant_afford'
+  | 'broke'
+  | 'steal'
+  | 'regret';
 
-export const ONLINE_REACTIONS: ReadonlyArray<{ code: OnlineReactionCode; emoji: string; label: string }> = [
-  { code: 'fire', emoji: '🔥', label: 'نار' },
-  { code: 'shock', emoji: '😮', label: 'واو' },
-  { code: 'money', emoji: '💸', label: 'غالي!' },
-  { code: 'laugh', emoji: '😂', label: 'هههه' },
-  { code: 'clap', emoji: '👏', label: 'مبروك' },
-  { code: 'hurry', emoji: '⏱️', label: 'يلا!' },
+export const ONLINE_REACTIONS: ReadonlyArray<{
+  code: OnlineReactionCode;
+  label: string;
+}> = [
+  { code: 'leave_it', label: 'خليه إلك' },
+  { code: 'cant_afford', label: 'ما بتقدر عليه' },
+  { code: 'broke', label: 'خلصت مصاريك؟' },
+  { code: 'steal', label: 'صفقة العمر' },
+  { code: 'regret', label: 'رح تندم' },
+  { code: 'money', label: 'غالي!' },
+  { code: 'hurry', label: 'يلا!' },
+  { code: 'fire', label: 'نار' },
+  { code: 'shock', label: 'واو' },
+  { code: 'clap', label: 'مبروك' },
+  { code: 'laugh', label: 'هههه' },
 ];
 
 export type OnlineOutcomeReason = 'fold' | 'timeout' | 'both_passed' | 'all_passed_fallback';

@@ -70,10 +70,18 @@ export interface OnlineHeaderMeta {
   oppConnected: boolean;
 }
 
+export interface AutoCreateRoomRequest {
+  id: number;
+  name: string;
+  settings: OnlineRoomSettings;
+}
+
 interface OnlineRoomFlowProps {
   lastConfig: MatchConfig | null;
   initialRoomCode: string;
   soundEnabled: boolean;
+  autoCreateRequest?: AutoCreateRoomRequest | null;
+  onAutoCreateConsumed?: () => void;
   leaveRef?: { current: (() => void) | null };
   onHeaderMetaChange: (meta: OnlineHeaderMeta | null) => void;
   onExitToOffline: () => void;
@@ -90,6 +98,8 @@ export function OnlineRoomFlow({
   lastConfig,
   initialRoomCode,
   soundEnabled,
+  autoCreateRequest = null,
+  onAutoCreateConsumed,
   leaveRef,
   onHeaderMetaChange,
   onExitToOffline,
@@ -100,6 +110,7 @@ export function OnlineRoomFlow({
   const [mySeat, setMySeat] = useState<0 | 1 | null>(null);
   const [serverOffsetMs, setServerOffsetMs] = useState(0);
   const [recentReactions, setRecentReactions] = useState<OnlineReactionEvent[]>([]);
+  const [muteOppReactions, setMuteOppReactions] = useState(false);
   const [lastKnownNames, setLastKnownNames] = useState<[string, string]>(['اللاعب 1', 'اللاعب 2']);
 
   const wsRef = useRef<WebSocket | null>(null);
@@ -107,13 +118,22 @@ export function OnlineRoomFlow({
   const pendingActionRef = useRef<ClientToServerMessage | null>(null);
   const reconnectTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const pongWatchdogRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const errorTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const challengeTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const reactionTimersRef = useRef<Set<ReturnType<typeof setTimeout>>>(new Set());
+  const isMountedRef = useRef(true);
   const reconnectAttemptRef = useRef(0);
   const intentionalCloseRef = useRef(false);
   const prevPhaseRef = useRef<string | null>(null);
   const prevRoundRef = useRef<number>(-1);
   const soundEnabledRef = useRef(soundEnabled);
   soundEnabledRef.current = soundEnabled;
+  const mySeatRef = useRef<0 | 1 | null>(mySeat);
+  mySeatRef.current = mySeat;
+  const muteOppReactionsRef = useRef(muteOppReactions);
+  muteOppReactionsRef.current = muteOppReactions;
   const lastBidRef = useRef<number>(0);
+  const handledAutoCreateIdRef = useRef<number | null>(null);
 
   const clearTimers = () => {
     if (reconnectTimerRef.current) {
@@ -124,6 +144,18 @@ export function OnlineRoomFlow({
       clearTimeout(pongWatchdogRef.current);
       pongWatchdogRef.current = null;
     }
+    if (errorTimerRef.current) {
+      clearTimeout(errorTimerRef.current);
+      errorTimerRef.current = null;
+    }
+    if (challengeTimerRef.current) {
+      clearTimeout(challengeTimerRef.current);
+      challengeTimerRef.current = null;
+    }
+    for (const tid of reactionTimersRef.current) {
+      clearTimeout(tid);
+    }
+    reactionTimersRef.current.clear();
   };
 
   const closeSocket = useCallback((intentional: boolean) => {
@@ -168,7 +200,10 @@ export function OnlineRoomFlow({
         closeSocket(true);
       }
       setErrorMsg(msg.messageAr);
-      setTimeout(() => {
+      if (errorTimerRef.current) clearTimeout(errorTimerRef.current);
+      errorTimerRef.current = setTimeout(() => {
+        errorTimerRef.current = null;
+        if (!isMountedRef.current) return;
         setErrorMsg((curr) => (curr === msg.messageAr ? null : curr));
       }, 3600);
       return;
@@ -187,11 +222,17 @@ export function OnlineRoomFlow({
 
     if (msg.type === 'REACTION') {
       const ev = msg.reaction;
+      if (muteOppReactionsRef.current && ev.seat !== mySeatRef.current) {
+        return;
+      }
       setRecentReactions((prev) => [...prev.slice(-4), ev]);
       sfx.tap(soundEnabledRef.current);
-      setTimeout(() => {
+      const tid = setTimeout(() => {
+        reactionTimersRef.current.delete(tid);
+        if (!isMountedRef.current) return;
         setRecentReactions((prev) => prev.filter((item) => item.id !== ev.id));
-      }, 3200);
+      }, 3000);
+      reactionTimersRef.current.add(tid);
       return;
     }
 
@@ -329,6 +370,7 @@ export function OnlineRoomFlow({
 
   // Auto-reconnect on full page refresh using sessionStorage seat token
   useEffect(() => {
+    if (autoCreateRequest) return;
     const saved = loadSeatAuth();
     if (!saved) return;
     // If user clicked a DIFFERENT room invite link (?room=OTHER), clear old seat token
@@ -390,7 +432,9 @@ export function OnlineRoomFlow({
 
   // Cleanup on unmount
   useEffect(() => {
+    isMountedRef.current = true;
     return () => {
+      isMountedRef.current = false;
       closeSocket(true);
       onHeaderMetaChange(null);
     };
@@ -423,12 +467,24 @@ export function OnlineRoomFlow({
     }
   }, [snapshot, mySeat, onHeaderMetaChange]);
 
-  const handleCreateRoom = (name: string, settings: OnlineRoomSettings) => {
-    setErrorMsg(null);
-    authRef.current = null;
-    clearSeatAuth();
-    openSocket({ type: 'CREATE_ROOM', name, settings });
-  };
+  const handleCreateRoom = useCallback(
+    (name: string, settings: OnlineRoomSettings) => {
+      setErrorMsg(null);
+      authRef.current = null;
+      clearSeatAuth();
+      openSocket({ type: 'CREATE_ROOM', name, settings });
+    },
+    [openSocket]
+  );
+
+  // Immediately create a room when user taps "تحدّى صاحبك" from offline SummaryScreen
+  useEffect(() => {
+    if (!autoCreateRequest) return;
+    if (handledAutoCreateIdRef.current === autoCreateRequest.id) return;
+    handledAutoCreateIdRef.current = autoCreateRequest.id;
+    handleCreateRoom(autoCreateRequest.name, autoCreateRequest.settings);
+    onAutoCreateConsumed?.();
+  }, [autoCreateRequest, handleCreateRoom, onAutoCreateConsumed]);
 
   const handleJoinRoom = (roomCode: string, name: string) => {
     setErrorMsg(null);
@@ -489,11 +545,13 @@ export function OnlineRoomFlow({
         serverOffsetMs={serverOffsetMs}
         connectionStatus={status}
         recentReactions={recentReactions}
+        muteOppReactions={muteOppReactions}
         errorMsg={errorMsg}
         onBid={(amount) => sendMsg({ type: 'PLACE_BID', amount })}
         onFold={() => sendMsg({ type: 'FOLD' })}
         onReadyNext={() => sendMsg({ type: 'READY_NEXT' })}
         onSendReaction={(code: OnlineReactionCode) => sendMsg({ type: 'SEND_REACTION', code })}
+        onToggleMuteOppReactions={() => setMuteOppReactions((v) => !v)}
       />
     );
   }
@@ -597,6 +655,23 @@ export function OnlineRoomFlow({
         onlineMode
         onRematch={() => sendMsg({ type: 'REQUEST_REMATCH' })}
         onNewSetup={handleLeaveRoom}
+        onChallengeFriend={() => {
+          const hostName = me?.name || lastConfig?.p1Name || 'أحمد';
+          const nextSettings: OnlineRoomSettings = {
+            format: snapshot.settings.format,
+            difficulty: snapshot.settings.difficulty,
+            includeRetired: snapshot.settings.includeRetired,
+            initialBudget: snapshot.settings.initialBudget,
+            selectedLeagues: snapshot.settings.selectedLeagues,
+          };
+          handleLeaveRoom();
+          if (challengeTimerRef.current) clearTimeout(challengeTimerRef.current);
+          challengeTimerRef.current = setTimeout(() => {
+            challengeTimerRef.current = null;
+            if (!isMountedRef.current) return;
+            handleCreateRoom(hostName, nextSettings);
+          }, 40);
+        }}
         onManualVerdict={() => {}}
       />
     </div>

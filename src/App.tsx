@@ -8,8 +8,10 @@ import { Gavel, Home, LayoutGrid, Radio, Users, Volume2, VolumeX } from 'lucide-
 import { AuctionArena } from './components/AuctionArena';
 import { BrandLogo } from './components/BrandLogo';
 import { GroupsScreen } from './components/GroupsScreen';
-import type { OnlineHeaderMeta } from './components/OnlineRoomFlow';
+import { ImageSourcesModal } from './components/ImageSourcesModal';
+import type { AutoCreateRoomRequest, OnlineHeaderMeta } from './components/OnlineRoomFlow';
 import { OnlineRoomFlow } from './components/OnlineRoomFlow';
+import { PWAInstallButton } from './components/PWAInstallButton';
 import { RulesModal } from './components/RulesModal';
 import { SetupScreen } from './components/SetupScreen';
 import { SquadDrawer } from './components/SquadDrawer';
@@ -64,8 +66,12 @@ export default function App() {
     readInitialRoomCode() ? 'ONLINE' : 'SETUP'
   );
   const [onlineMeta, setOnlineMeta] = useState<OnlineHeaderMeta | null>(null);
+  const [autoCreateRoom, setAutoCreateRoom] = useState<AutoCreateRoomRequest | null>(null);
   const handleOnlineMetaChange = useCallback((meta: OnlineHeaderMeta | null) => {
     setOnlineMeta(meta);
+  }, []);
+  const handleAutoCreateConsumed = useCallback(() => {
+    setAutoCreateRoom(null);
   }, []);
   const [config, setConfig] = useState<MatchConfig | null>(null);
   const [plans, setPlans] = useState<RoundPlan[]>([]);
@@ -84,10 +90,26 @@ export default function App() {
 
   const [squadDrawerOpen, setSquadDrawerOpen] = useState(false);
   const [rulesOpen, setRulesOpen] = useState(false);
+  const [sourcesOpen, setSourcesOpen] = useState(false);
   const [confirmExit, setConfirmExit] = useState(false);
   const [poolNotice, setPoolNotice] = useState<string | null>(null);
   const roundLockRef = useRef<number | null>(null);
   const onlineLeaveRef = useRef<(() => void) | null>(null);
+  const poolNoticeTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+
+  const showPoolNotice = (message: string | null, durationMs = 4000) => {
+    if (poolNoticeTimerRef.current) {
+      clearTimeout(poolNoticeTimerRef.current);
+      poolNoticeTimerRef.current = null;
+    }
+    setPoolNotice(message);
+    if (message) {
+      poolNoticeTimerRef.current = setTimeout(() => {
+        poolNoticeTimerRef.current = null;
+        setPoolNotice(null);
+      }, durationMs);
+    }
+  };
 
   const updateGroups = (updater: (prev: PlayerGroup[]) => PlayerGroup[]) => {
     setGroups((prev) => {
@@ -192,13 +214,11 @@ export default function App() {
     setLastConfig(nextConfig);
 
     if (expansionReasonAr) {
-      setPoolNotice(expansionReasonAr);
-      setTimeout(() => setPoolNotice(null), 4500);
+      showPoolNotice(expansionReasonAr, 4500);
     } else if (recycledPositions.length > 0) {
-      setPoolNotice('تم تجديد قائمة بعض المراكز تلقائياً لتستمر بدون توقف.');
-      setTimeout(() => setPoolNotice(null), 3500);
+      showPoolNotice('تم تجديد قائمة بعض المراكز تلقائياً لتستمر بدون توقف.', 3500);
     } else {
-      setPoolNotice(null);
+      showPoolNotice(null);
     }
 
     roundLockRef.current = null;
@@ -387,8 +407,7 @@ export default function App() {
   const handleResetUsedPool = () => {
     resetUsedPlayerIds();
     setUsedIds(new Set());
-    setPoolNotice('تم تصفير سجل اللاعبين؛ كل النجوم جاهزون من جديد.');
-    setTimeout(() => setPoolNotice(null), 3000);
+    showPoolNotice('تم تصفير سجل اللاعبين؛ كل النجوم جاهزون من جديد.', 3000);
     sfx.tap(soundEnabled);
   };
 
@@ -446,6 +465,7 @@ export default function App() {
           </button>
 
           <div className="flex items-center gap-1.5 shrink-0">
+            {!isInActivePlay && <PWAInstallButton />}
             {isInActivePlay && (
               <button
                 type="button"
@@ -551,9 +571,12 @@ export default function App() {
             lastConfig={lastConfig}
             initialRoomCode={initialRoomCode}
             soundEnabled={soundEnabled}
+            autoCreateRequest={autoCreateRoom}
+            onAutoCreateConsumed={handleAutoCreateConsumed}
             leaveRef={onlineLeaveRef}
             onHeaderMetaChange={handleOnlineMetaChange}
             onExitToOffline={() => {
+              setAutoCreateRoom(null);
               setInitialRoomCode('');
               clearRoomUrlParam();
               setScreen('SETUP');
@@ -600,16 +623,51 @@ export default function App() {
                 setScreen('SETUP');
                 window.scrollTo({ top: 0, behavior: 'smooth' });
               }}
+              onChallengeFriend={() => {
+                setInitialRoomCode('');
+                clearRoomUrlParam();
+                setAutoCreateRoom({
+                  id: Date.now(),
+                  name: p1.name || config.p1Name || 'أحمد',
+                  settings: {
+                    format: config.format,
+                    difficulty: config.difficulty,
+                    includeRetired: config.includeRetired,
+                    initialBudget: config.initialBudget,
+                    selectedLeagues: config.selectedLeagues,
+                  },
+                });
+                sfx.tap(soundEnabled);
+                setScreen('ONLINE');
+                window.scrollTo({ top: 0, behavior: 'smooth' });
+              }}
               onManualVerdict={handleManualVerdict}
             />
           </div>
         )}
       </main>
 
-      <footer className={`border-t border-[#E2D6BE]/10 py-4 px-3 text-center ${!isInActivePlay ? 'mb-14' : ''}`}>
+      <footer className={`border-t border-[#E2D6BE]/10 py-4 px-3 text-center space-y-1.5 ${!isInActivePlay ? 'mb-14' : ''}`}>
         <p className="font-tajawal text-[11px] text-[#9EB0A6]">
-          ملعبي · الدوريات الخمس الكبرى والدوري العربي
+          ملعبي · النجوم العالميين والدوري العربي
         </p>
+        <div className="flex items-center justify-center gap-3 text-[11px] font-tajawal text-[#BAC9C1]">
+          <button
+            type="button"
+            onClick={() => setRulesOpen(true)}
+            className="hover:text-[#E2D6BE] underline underline-offset-4 cursor-pointer"
+          >
+            طريقة اللعب
+          </button>
+          <span aria-hidden="true" className="text-[#5A6D64]">·</span>
+          <button
+            type="button"
+            onClick={() => setSourcesOpen(true)}
+            className="hover:text-[#E2D6BE] underline underline-offset-4 cursor-pointer"
+          >
+            مصادر الصور
+          </button>
+        </div>
       </footer>
 
       {/* Compact Bottom Navigation Bar (hidden during active offline/online auction) */}
@@ -677,6 +735,7 @@ export default function App() {
       )}
 
       <RulesModal open={rulesOpen} onClose={() => setRulesOpen(false)} />
+      <ImageSourcesModal open={sourcesOpen} onClose={() => setSourcesOpen(false)} />
 
       {activeP1 && activeP2 && activeFormat && (
         <SquadDrawer

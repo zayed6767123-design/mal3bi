@@ -23,6 +23,7 @@ import type {
 } from '../types/game';
 import { DIFFICULTY_INFO, FORMATIONS, LEAGUE_FILTER_LABELS } from '../types/game';
 import type { OnlineRoomSettings, OnlineRoomSnapshot } from '../types/online';
+import { getCleanGameUrl } from '../utils/shareResultCard';
 
 interface OnlineLobbyScreenProps {
   lastConfig: MatchConfig | null;
@@ -91,10 +92,15 @@ export function OnlineLobbyScreen({
 
   // Waiting Room View after creating or joining
   if (snapshot && snapshot.phase === 'WAITING' && mySeat !== null) {
-    const shareUrl =
+    const cleanBase = getCleanGameUrl();
+    const fallbackBase =
       typeof window !== 'undefined'
-        ? `${window.location.origin}${window.location.pathname}?room=${encodeURIComponent(snapshot.roomCode)}`
-        : `?room=${snapshot.roomCode}`;
+        ? `${window.location.origin}${window.location.pathname}`.replace(/\/$/, '')
+        : '';
+    const baseUrl = cleanBase || fallbackBase;
+    const shareUrl = baseUrl
+      ? `${baseUrl}/?room=${encodeURIComponent(snapshot.roomCode)}`
+      : `?room=${snapshot.roomCode}`;
     const shareShortText = `تعال العب معي «ملعبي» 1 ضد 1!\nرمز الغرفة: ${snapshot.roomCode}`;
     const fullInviteText = `${shareShortText}\nأو ادخل مباشرة من الرابط:\n${shareUrl}`;
     const whatsappHref = `https://wa.me/?text=${encodeURIComponent(fullInviteText)}`;
@@ -213,6 +219,9 @@ export function OnlineLobbyScreen({
             </button>
             <p className="text-[10px] font-tajawal text-[#9EB0A6]">
               سناب شات · إنستغرام · واتساب · الرسائل · أو أي تطبيق
+            </p>
+            <p className="text-[10px] font-tajawal text-[#BAC9C1]/85">
+              إذا فتح الرابط بالمتصفح بدل التطبيق المنزّل، اكتب رمز الغرفة داخل التطبيق.
             </p>
             <div className="grid grid-cols-3 gap-1.5 pt-0.5">
               <a

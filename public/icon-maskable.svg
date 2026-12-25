@@ -1,0 +1,30 @@
+<svg width="512" height="512" viewBox="0 0 120 120" fill="none" xmlns="http://www.w3.org/2000/svg">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="120" y2="120" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#3E5048" />
+      <stop offset="52%" stop-color="#2E3B35" />
+      <stop offset="100%" stop-color="#212B26" />
+    </linearGradient>
+    <radialGradient id="sheen" cx="0.28" cy="0.18" r="0.72">
+      <stop offset="0%" stop-color="#E2D6BE" stop-opacity="0.14" />
+      <stop offset="100%" stop-color="#E2D6BE" stop-opacity="0" />
+    </radialGradient>
+  </defs>
+
+  <!-- Full-bleed opaque background for Android maskable & iOS apple-touch-icon -->
+  <rect x="0" y="0" width="120" height="120" fill="url(#bg)" />
+  <rect x="0" y="0" width="120" height="120" fill="url(#sheen)" />
+
+  <!-- Wordmark scaled to ~72% centered inside safe zone (>14% margin on all sides) -->
+  <g transform="translate(60, 60) scale(0.72) translate(-57, -59)">
+    <path d="M 92 63 L 24 63" stroke="#F6F2E9" stroke-width="7.2" stroke-linecap="round" />
+    <circle cx="92.5" cy="55.8" r="6.2" fill="none" stroke="#F6F2E9" stroke-width="6.4" />
+    <path d="M 75.5 63 L 75.5 31" stroke="#F6F2E9" stroke-width="7.4" stroke-linecap="round" />
+    <path d="M 60.5 61.5 L 64 47.5 L 48 47.5 L 51.5 61.5" fill="none" stroke="#F6F2E9" stroke-width="6" stroke-linejoin="round" stroke-linecap="round" />
+    <path d="M 38.5 63 L 38.5 49" stroke="#F6F2E9" stroke-width="7.2" stroke-linecap="round" />
+    <path d="M 24 63 C 17 63, 15.5 66, 15.5 69.5 C 15.5 73.5, 19 75.5, 24.5 75.5 L 27.5 75.5" fill="none" stroke="#F6F2E9" stroke-width="6.8" stroke-linecap="round" stroke-linejoin="round" />
+    <circle cx="19.5" cy="86" r="2.7" fill="#F6F2E9" />
+    <circle cx="26.5" cy="86" r="2.7" fill="#F6F2E9" />
+    <circle cx="40.5" cy="77.5" r="4.9" fill="#E0784D" />
+  </g>
+</svg>

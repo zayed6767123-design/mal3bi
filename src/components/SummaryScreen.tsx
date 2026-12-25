@@ -1,8 +1,15 @@
-import { useMemo, useState } from 'react';
-import { Award, RotateCcw, SlidersHorizontal, X } from 'lucide-react';
+import { useEffect, useMemo, useRef, useState } from 'react';
+import { Award, Download, Loader2, RotateCcw, Share2, SlidersHorizontal, Swords, X } from 'lucide-react';
 import { evaluateSquad } from '../data/players';
 import type { FormatMode, Player, PlayerSide, RoundOutcome } from '../types/game';
 import { FORMATIONS } from '../types/game';
+import type { GeneratedResultCard } from '../utils/shareResultCard';
+import {
+  canShareFile,
+  generateResultCardBlob,
+  getCleanGameUrl,
+  triggerDownload,
+} from '../utils/shareResultCard';
 import { BrandLogo } from './BrandLogo';
 import { PitchView } from './PitchView';
 import { PlayerRevealCard } from './PlayerRevealCard';
@@ -15,6 +22,7 @@ interface SummaryScreenProps {
   onlineMode?: boolean;
   onRematch: () => void;
   onNewSetup: () => void;
+  onChallengeFriend?: () => void;
   onManualVerdict: (winnerName: string, isDraw: boolean) => void;
 }
 
@@ -59,11 +67,17 @@ export function SummaryScreen({
   onlineMode = false,
   onRematch,
   onNewSetup,
+  onChallengeFriend,
   onManualVerdict,
 }: SummaryScreenProps) {
   const [mobilePitchTab, setMobilePitchTab] = useState<0 | 1>(0);
   const [manualWinner, setManualWinner] = useState<0 | 1 | 'draw' | null>(null);
   const [inspected, setInspected] = useState<{ player: Player; price: number; isFree: boolean } | null>(null);
+  const [readyCard, setReadyCard] = useState<GeneratedResultCard | null>(null);
+  const [isGeneratingCard, setIsGeneratingCard] = useState(true);
+  const [shareError, setShareError] = useState<string | null>(null);
+  const [cardPreview, setCardPreview] = useState<GeneratedResultCard | null>(null);
+  const readyCardRef = useRef<GeneratedResultCard | null>(null);
 
   const eval1 = useMemo(() => evaluateSquad(p1), [p1]);
   const eval2 = useMemo(() => evaluateSquad(p2), [p2]);
@@ -78,6 +92,104 @@ export function SummaryScreen({
   const finalWinner = manualWinner ?? autoWinner;
   const winnerLabel =
     finalWinner === 'draw' ? 'تعادل' : finalWinner === 0 ? p1.name : p2.name;
+
+  const cardCacheKey = `${format}|${finalWinner}|${p1.name}:${p1.picks.map((pk) => pk.player.id).join(',')}|${p2.name}:${p2.picks.map((pk) => pk.player.id).join(',')}`;
+
+  // Pre-generate PNG immediately on mount and whenever manual verdict or squads change
+  // so iOS/Android navigator.share fires synchronously inside the very first user tap.
+  useEffect(() => {
+    let cancelled = false;
+    setIsGeneratingCard(true);
+    setShareError(null);
+    setCardPreview(null);
+
+    if (readyCardRef.current) {
+      URL.revokeObjectURL(readyCardRef.current.objectUrl);
+      readyCardRef.current = null;
+    }
+    setReadyCard(null);
+
+    generateResultCardBlob({
+      format,
+      p1,
+      p2,
+      finalWinner,
+    })
+      .then((card) => {
+        if (cancelled) {
+          URL.revokeObjectURL(card.objectUrl);
+          return;
+        }
+        readyCardRef.current = card;
+        setReadyCard(card);
+        setIsGeneratingCard(false);
+      })
+      .catch(() => {
+        if (cancelled) return;
+        setIsGeneratingCard(false);
+        setShareError('تعذر تجهيز صورة النتيجة، حاول تحديث الصفحة.');
+      });
+
+    return () => {
+      cancelled = true;
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [cardCacheKey]);
+
+  useEffect(() => {
+    return () => {
+      if (readyCardRef.current) {
+        URL.revokeObjectURL(readyCardRef.current.objectUrl);
+        readyCardRef.current = null;
+      }
+    };
+  }, []);
+
+  const handleShareResult = () => {
+    if (!readyCard) return;
+    const shareText =
+      finalWinner === 'draw'
+        ? `تعادل في مزاد «ملعبي» (${p1.name} ${eval1.avgRating} ضد ${p2.name} ${eval2.avgRating})`
+        : `الفائز في مزاد «ملعبي»: ${winnerLabel} (${p1.name} ${eval1.avgRating} ضد ${p2.name} ${eval2.avgRating})`;
+    const cleanUrl = getCleanGameUrl();
+
+    if (canShareFile(readyCard.file)) {
+      // Synchronous invocation inside click handler keeps iOS/Android transient activation
+      navigator
+        .share({
+          files: [readyCard.file],
+          title: 'نتيجة مباراة ملعبي',
+          text: cleanUrl ? `${shareText}\n${cleanUrl}` : shareText,
+        })
+        .catch((err) => {
+          if (err instanceof DOMException && err.name === 'AbortError') {
+            return;
+          }
+          setCardPreview(readyCard);
+        });
+      return;
+    }
+
+    setCardPreview(readyCard);
+  };
+
+  const handleDownloadCard = () => {
+    if (!cardPreview) return;
+    triggerDownload(cardPreview.objectUrl, cardPreview.file.name);
+  };
+
+  const handleRetryNativeShare = () => {
+    if (!cardPreview || !canShareFile(cardPreview.file)) return;
+    navigator
+      .share({
+        files: [cardPreview.file],
+        title: 'نتيجة مباراة ملعبي',
+        text: `نتيجة مباراة ملعبي: ${winnerLabel}`,
+      })
+      .catch(() => {
+        // Ignore abort / fallback stays visible
+      });
+  };
 
   const handleSetManual = (choice: 0 | 1 | 'draw') => {
     setManualWinner(choice);
@@ -138,6 +250,43 @@ export function SummaryScreen({
           <LineRow label="الهجوم" v1={eval1.lineRatings.FWD} v2={eval2.lineRatings.FWD} />
         </div>
 
+        {/* Primary Viral Share & Challenge Actions (Offline & Online) */}
+        <div className="mt-5 grid grid-cols-1 sm:grid-cols-2 gap-2.5 max-w-md mx-auto">
+          <button
+            type="button"
+            disabled={isGeneratingCard || !readyCard}
+            onClick={handleShareResult}
+            className="min-h-[48px] px-4 rounded-xl bg-[#E2D6BE] text-[#1D2622] font-cairo font-extrabold text-sm hover:bg-[#EEE6D6] disabled:opacity-65 transition inline-flex items-center justify-center gap-1.5 cursor-pointer"
+          >
+            {isGeneratingCard ? (
+              <Loader2 className="h-4 w-4 animate-spin" />
+            ) : (
+              <Share2 className="h-4 w-4" />
+            )}
+            {isGeneratingCard ? 'جارٍ تجهيز الصورة...' : 'شارك النتيجة'}
+          </button>
+          {onChallengeFriend && (
+            <button
+              type="button"
+              onClick={onChallengeFriend}
+              className="min-h-[48px] px-4 rounded-xl bg-[#E0784D] text-[#1C120E] font-cairo font-extrabold text-sm hover:bg-[#EB875E] transition inline-flex items-center justify-center gap-1.5 cursor-pointer"
+            >
+              <Swords className="h-4 w-4" />
+              تحدّى صاحبك
+            </button>
+          )}
+        </div>
+
+        {onlineMode && onChallengeFriend && (
+          <p className="mt-2 text-[11px] font-tajawal text-[#BAC9C1]">
+            «تحدّى صاحبك» ينشئ غرفة جديدة برابط جديد — أرسله له، أو اضغط «إعادة التحدي» بنفس الغرفة.
+          </p>
+        )}
+
+        {shareError && (
+          <p className="mt-2 text-xs font-tajawal text-[#FF9E78]">{shareError}</p>
+        )}
+
         {/* Manual Judge Override (Offline face-to-face mode only) */}
         {!onlineMode && (
           <>
@@ -178,21 +327,21 @@ export function SummaryScreen({
               </button>
             </div>
 
-            <div className="mt-5 grid grid-cols-1 sm:grid-cols-2 gap-2.5 max-w-md mx-auto">
+            <div className="mt-3 grid grid-cols-2 gap-2.5 max-w-md mx-auto">
               <button
                 type="button"
                 onClick={onRematch}
-                className="min-h-[46px] px-4 rounded-xl bg-[#E2D6BE] text-[#1D2622] font-cairo font-extrabold text-sm hover:bg-[#EEE6D6] transition inline-flex items-center justify-center gap-1.5 cursor-pointer"
+                className="min-h-[42px] px-3 rounded-xl border border-[#45564E] bg-[#232C28] text-[#F2EDE3] font-cairo font-bold text-xs sm:text-sm hover:border-[#E2D6BE]/60 transition inline-flex items-center justify-center gap-1.5 cursor-pointer"
               >
-                <RotateCcw className="h-4 w-4" />
+                <RotateCcw className="h-3.5 w-3.5 text-[#E2D6BE]" />
                 مباراة جديدة
               </button>
               <button
                 type="button"
                 onClick={onNewSetup}
-                className="min-h-[46px] px-4 rounded-xl border border-[#45564E] bg-[#232C28] text-[#F2EDE3] font-cairo font-bold text-sm hover:border-[#E2D6BE]/60 transition inline-flex items-center justify-center gap-1.5 cursor-pointer"
+                className="min-h-[42px] px-3 rounded-xl border border-[#45564E] bg-[#232C28] text-[#F2EDE3] font-cairo font-bold text-xs sm:text-sm hover:border-[#E2D6BE]/60 transition inline-flex items-center justify-center gap-1.5 cursor-pointer"
               >
-                <SlidersHorizontal className="h-4 w-4 text-[#E2D6BE]" />
+                <SlidersHorizontal className="h-3.5 w-3.5 text-[#E2D6BE]" />
                 تغيير الإعدادات
               </button>
             </div>
@@ -286,6 +435,64 @@ export function SummaryScreen({
           </table>
         </div>
       </section>
+
+      {cardPreview && (
+        <div
+          className="fixed inset-0 z-50 flex items-center justify-center bg-black/78 backdrop-blur-sm p-3 animate-subtle-fade"
+          role="dialog"
+          aria-modal="true"
+          aria-label="معاينة صورة النتيجة"
+          onClick={() => setCardPreview(null)}
+        >
+          <div
+            className="w-full max-w-sm rounded-2xl border border-[#E2D6BE]/30 bg-[#232C28] p-3.5 space-y-3 shadow-2xl max-h-[92vh] flex flex-col"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="flex items-center justify-between gap-2">
+              <h2 className="font-cairo font-bold text-sm text-[#F5EFE4]">
+                صورة النتيجة (1080×1920)
+              </h2>
+              <button
+                type="button"
+                onClick={() => setCardPreview(null)}
+                aria-label="إغلاق"
+                className="h-8 w-8 inline-flex items-center justify-center rounded-full bg-[#2B3631] border border-[#45564E] text-[#F5EFE4] cursor-pointer"
+              >
+                <X className="h-4 w-4" />
+              </button>
+            </div>
+
+            <div className="overflow-y-auto rounded-xl border border-[#E2D6BE]/20 bg-[#1A221E] flex justify-center">
+              <img
+                src={cardPreview.objectUrl}
+                alt="صورة نتيجة مباراة ملعبي"
+                className="w-full max-w-[270px] h-auto rounded-xl"
+              />
+            </div>
+
+            <div className="grid grid-cols-1 gap-2">
+              <button
+                type="button"
+                onClick={handleDownloadCard}
+                className="min-h-[44px] w-full rounded-xl bg-[#E2D6BE] text-[#1D2622] font-cairo font-extrabold text-sm hover:bg-[#EEE6D6] transition inline-flex items-center justify-center gap-1.5 cursor-pointer"
+              >
+                <Download className="h-4 w-4" />
+                تنزيل الصورة
+              </button>
+              {canShareFile(cardPreview.file) && (
+                <button
+                  type="button"
+                  onClick={handleRetryNativeShare}
+                  className="min-h-[40px] w-full rounded-xl border border-[#45564E] bg-[#2B3631] text-[#F2EDE3] font-cairo font-bold text-xs hover:border-[#E2D6BE]/60 transition inline-flex items-center justify-center gap-1.5 cursor-pointer"
+                >
+                  <Share2 className="h-3.5 w-3.5 text-[#E2D6BE]" />
+                  مشاركة عبر تطبيق
+                </button>
+              )}
+            </div>
+          </div>
+        </div>
+      )}
 
       {inspected && (
         <div

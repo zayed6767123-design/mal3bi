@@ -933,7 +933,7 @@ export const LEGENDS_AND_HARD_PLAYERS: Player[] = [
     position: 'DEF',
     subPosition: 'قلب دفاع',
     tier: 'alt',
-    difficulty: 'medium',
+    difficulty: 'easy',
     retired: true,
     rating: 83,
     clubAr: 'الأهلي المصري (معتزل)',

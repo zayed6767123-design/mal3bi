@@ -37,6 +37,10 @@ const REACTION_RATE_LIMIT_MS = 800;
 const IP_WINDOW_MS = 60_000;
 const MAX_CREATES_PER_IP = 8;
 const MAX_JOINS_PER_IP = 20;
+const MAX_RECONNECTS_PER_IP = 30;
+const SOCKET_MSG_WINDOW_MS = 10_000;
+const MAX_MSGS_PER_SOCKET_WINDOW = 60;
+const MAX_PINGS_PER_SOCKET_WINDOW = 10;
 
 const VALID_FORMATS = new Set<FormatMode>(['5v5', '6v6', '11v11']);
 const VALID_DIFFICULTIES = new Set<DifficultyMode>(['easy', 'medium', 'hard']);
@@ -48,6 +52,11 @@ const VALID_REACTIONS = new Set<OnlineReactionCode>([
   'laugh',
   'clap',
   'hurry',
+  'leave_it',
+  'cant_afford',
+  'broke',
+  'steal',
+  'regret',
 ]);
 
 interface SeatInternal {
@@ -182,6 +191,9 @@ export class RoomManager {
   private readonly socketBindings = new WeakMap<WebSocket, SocketBinding>();
   private readonly ipCreates = new Map<string, number[]>();
   private readonly ipJoins = new Map<string, number[]>();
+  private readonly ipReconnects = new Map<string, number[]>();
+  private readonly socketMsgs = new WeakMap<WebSocket, number[]>();
+  private readonly socketPings = new WeakMap<WebSocket, number[]>();
   private cleanupInterval: NodeJS.Timeout;
 
   constructor() {
@@ -197,6 +209,7 @@ export class RoomManager {
     this.rooms.clear();
     this.ipCreates.clear();
     this.ipJoins.clear();
+    this.ipReconnects.clear();
   }
 
   public getRoomCount(): number {
@@ -204,16 +217,58 @@ export class RoomManager {
   }
 
   private checkIpQuota(map: Map<string, number[]>, ip: string, max: number): boolean {
-    if (!ip || ip === 'unknown') return true;
+    const key = ip && ip.trim() ? ip.trim() : 'unknown';
     const now = Date.now();
-    const list = (map.get(ip) || []).filter((ts) => now - ts < IP_WINDOW_MS);
+    const list = (map.get(key) || []).filter((ts) => now - ts < IP_WINDOW_MS);
     if (list.length >= max) {
-      map.set(ip, list);
+      map.set(key, list);
       return false;
     }
     list.push(now);
-    map.set(ip, list);
+    map.set(key, list);
     return true;
+  }
+
+  private checkSocketQuota(map: WeakMap<WebSocket, number[]>, ws: WebSocket, max: number): boolean {
+    const now = Date.now();
+    const list = (map.get(ws) || []).filter((ts) => now - ts < SOCKET_MSG_WINDOW_MS);
+    if (list.length >= max) {
+      map.set(ws, list);
+      return false;
+    }
+    list.push(now);
+    map.set(ws, list);
+    return true;
+  }
+
+  private pauseRoomForDisconnect(room: RoomInternal, seatName: string, now: number): void {
+    // Pause active round clock for up to 30s so a brief drop or WhatsApp switch doesn't forfeit immediately
+    if (room.phase === 'BIDDING' && room.bidding && room.pausedEndsAt === null) {
+      const remaining = Math.max(MIN_RESUME_MS, room.bidding.turnEndsAt - now);
+      room.bidding.pausedRemainingMs = remaining;
+      room.pausedEndsAt = now + DISCONNECT_GRACE_MS;
+      room.pauseReasonAr = `انقطع اتصال ${seatName} — توقف العداد مؤقتاً`;
+      this.clearRoomTimer(room);
+      const gen = ++room.timerGen;
+      room.timerHandle = setTimeout(() => {
+        if (room.timerGen !== gen || room.phase !== 'BIDDING') return;
+        this.resumeAfterGraceTimeout(room);
+      }, DISCONNECT_GRACE_MS);
+    } else if (room.phase === 'ROUND_RESULT' && room.nextRoundEndsAt !== null && room.pausedEndsAt === null) {
+      const remaining = Math.max(MIN_RESUME_MS, room.nextRoundEndsAt - now);
+      room.resultPausedRemainingMs = remaining;
+      room.pausedEndsAt = now + DISCONNECT_GRACE_MS;
+      room.pauseReasonAr = `انقطع اتصال ${seatName} — بانتظار عودته`;
+      this.clearRoomTimer(room);
+      const gen = ++room.timerGen;
+      room.timerHandle = setTimeout(() => {
+        if (room.timerGen !== gen || room.phase !== 'ROUND_RESULT') return;
+        room.pausedEndsAt = null;
+        room.pauseReasonAr = null;
+        room.resultPausedRemainingMs = null;
+        this.advanceFromRoundResult(room);
+      }, DISCONNECT_GRACE_MS);
+    }
   }
 
   public handleDisconnect(ws: WebSocket): void {
@@ -231,34 +286,7 @@ export class RoomManager {
     const now = Date.now();
     room.lastActivityAt = now;
 
-    // Pause active round clock for up to 30s so a brief drop or WhatsApp switch doesn't forfeit immediately
-    if (room.phase === 'BIDDING' && room.bidding && room.pausedEndsAt === null) {
-      const remaining = Math.max(MIN_RESUME_MS, room.bidding.turnEndsAt - now);
-      room.bidding.pausedRemainingMs = remaining;
-      room.pausedEndsAt = now + DISCONNECT_GRACE_MS;
-      room.pauseReasonAr = `انقطع اتصال ${seatObj.name} — توقف العداد مؤقتاً`;
-      this.clearRoomTimer(room);
-      const gen = ++room.timerGen;
-      room.timerHandle = setTimeout(() => {
-        if (room.timerGen !== gen || room.phase !== 'BIDDING') return;
-        this.resumeAfterGraceTimeout(room);
-      }, DISCONNECT_GRACE_MS);
-    } else if (room.phase === 'ROUND_RESULT' && room.nextRoundEndsAt !== null && room.pausedEndsAt === null) {
-      const remaining = Math.max(MIN_RESUME_MS, room.nextRoundEndsAt - now);
-      room.resultPausedRemainingMs = remaining;
-      room.pausedEndsAt = now + DISCONNECT_GRACE_MS;
-      room.pauseReasonAr = `انقطع اتصال ${seatObj.name} — بانتظار عودته`;
-      this.clearRoomTimer(room);
-      const gen = ++room.timerGen;
-      room.timerHandle = setTimeout(() => {
-        if (room.timerGen !== gen || room.phase !== 'ROUND_RESULT') return;
-        room.pausedEndsAt = null;
-        room.pauseReasonAr = null;
-        room.resultPausedRemainingMs = null;
-        this.advanceFromRoundResult(room);
-      }, DISCONNECT_GRACE_MS);
-    }
-
+    this.pauseRoomForDisconnect(room, seatObj.name, now);
     this.broadcastRoomState(room);
   }
 
@@ -318,10 +346,22 @@ export class RoomManager {
     }
 
     const msg = parsed as ClientToServerMessage;
+    if (msg.type === 'PING') {
+      if (!this.checkSocketQuota(this.socketPings, ws, MAX_PINGS_PER_SOCKET_WINDOW)) return;
+      safeSend(ws, { type: 'PONG', serverNow: Date.now() });
+      return;
+    }
+
+    if (!this.checkSocketQuota(this.socketMsgs, ws, MAX_MSGS_PER_SOCKET_WINDOW)) {
+      safeSend(ws, {
+        type: 'ERROR',
+        code: 'RATE_LIMITED',
+        messageAr: 'أرسلت طلبات كثيرة بسرعة، هدئ اللعب قليلاً.',
+      });
+      return;
+    }
+
     switch (msg.type) {
-      case 'PING':
-        safeSend(ws, { type: 'PONG', serverNow: Date.now() });
-        return;
       case 'CREATE_ROOM':
         this.createRoom(ws, msg.name, msg.settings, clientIp);
         return;
@@ -329,7 +369,7 @@ export class RoomManager {
         this.joinRoom(ws, msg.roomCode, msg.name, clientIp);
         return;
       case 'RECONNECT':
-        this.reconnectRoom(ws, msg.roomCode, msg.playerToken);
+        this.reconnectRoom(ws, msg.roomCode, msg.playerToken, clientIp);
         return;
       case 'START_MATCH':
         this.startMatch(ws);
@@ -397,6 +437,9 @@ export class RoomManager {
         if (seatObj && seatObj.ws === ws) {
           seatObj.ws = null;
           seatObj.connected = false;
+          const now = Date.now();
+          prevRoom.lastActivityAt = now;
+          this.pauseRoomForDisconnect(prevRoom, seatObj.name, now);
           this.broadcastRoomState(prevRoom);
         }
       }
@@ -575,7 +618,15 @@ export class RoomManager {
     this.broadcastRoomState(room);
   }
 
-  private reconnectRoom(ws: WebSocket, rawCode: unknown, rawToken: unknown): void {
+  private reconnectRoom(ws: WebSocket, rawCode: unknown, rawToken: unknown, clientIp: string): void {
+    if (!this.checkIpQuota(this.ipReconnects, clientIp, MAX_RECONNECTS_PER_IP)) {
+      safeSend(ws, {
+        type: 'ERROR',
+        code: 'RATE_LIMITED',
+        messageAr: 'محاولات إعادة اتصال كثيرة، انتظر قليلاً.',
+      });
+      return;
+    }
     const code = sanitizeRoomCode(rawCode);
     if (!code || typeof rawToken !== 'string' || rawToken.length < 16 || rawToken.length > 100) {
       safeSend(ws, {
@@ -903,6 +954,7 @@ export class RoomManager {
     winningPrice: number,
     reason: OnlineOutcomeReason
   ): void {
+    if (room.phase !== 'BIDDING') return;
     this.clearRoomTimer(room);
     const plan = room.plans[room.roundIndex];
     if (!plan || !room.seats[0] || !room.seats[1]) return;
@@ -961,6 +1013,14 @@ export class RoomManager {
     if (!bound) return;
     const { room, seatObj } = bound;
     if (room.phase !== 'ROUND_RESULT') return;
+    if (room.pausedEndsAt !== null) {
+      safeSend(ws, {
+        type: 'ERROR',
+        code: 'PAUSED_DISCONNECT',
+        messageAr: 'العداد متوقف مؤقتاً بانتظار عودة الخصم.',
+      });
+      return;
+    }
 
     seatObj.readyNext = true;
     room.lastActivityAt = Date.now();
@@ -1127,6 +1187,11 @@ export class RoomManager {
       const kept = list.filter((ts) => now - ts < IP_WINDOW_MS);
       if (kept.length === 0) this.ipJoins.delete(ip);
       else this.ipJoins.set(ip, kept);
+    }
+    for (const [ip, list] of this.ipReconnects.entries()) {
+      const kept = list.filter((ts) => now - ts < IP_WINDOW_MS);
+      if (kept.length === 0) this.ipReconnects.delete(ip);
+      else this.ipReconnects.set(ip, kept);
     }
   }
 

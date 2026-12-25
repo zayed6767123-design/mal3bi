@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { Check, Clock, Gavel, Hand, PauseCircle, WifiOff } from 'lucide-react';
+import { BellOff, Check, Clock, Gavel, Hand, MessageSquare, PauseCircle, WifiOff } from 'lucide-react';
 import type { OnlineReactionCode, OnlineReactionEvent, OnlineRoomSnapshot } from '../types/online';
 import { ONLINE_REACTIONS } from '../types/online';
 import { PlayerRevealCard } from './PlayerRevealCard';
@@ -10,11 +10,13 @@ interface OnlineArenaScreenProps {
   serverOffsetMs: number;
   connectionStatus: 'idle' | 'connecting' | 'open' | 'reconnecting' | 'error';
   recentReactions: OnlineReactionEvent[];
+  muteOppReactions: boolean;
   errorMsg: string | null;
   onBid: (amount: number) => void;
   onFold: () => void;
   onReadyNext: () => void;
   onSendReaction: (code: OnlineReactionCode) => void;
+  onToggleMuteOppReactions: () => void;
 }
 
 const INCREMENTS = [1, 5, 10, 25] as const;
@@ -25,14 +27,17 @@ export function OnlineArenaScreen({
   serverOffsetMs,
   connectionStatus,
   recentReactions,
+  muteOppReactions,
   errorMsg,
   onBid,
   onFold,
   onReadyNext,
   onSendReaction,
+  onToggleMuteOppReactions,
 }: OnlineArenaScreenProps) {
   const [nowTick, setNowTick] = useState(() => Date.now() + serverOffsetMs);
   const [confirmAllIn, setConfirmAllIn] = useState(false);
+  const [phrasesOpen, setPhrasesOpen] = useState(false);
   const allInTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const bidPendingRef = useRef(false);
   const bidUnlockTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
@@ -55,6 +60,10 @@ export function OnlineArenaScreen({
       allInTimerRef.current = null;
     }
   }, [snapshot.roundIndex, snapshot.phase, snapshot.bidding?.currentBid, snapshot.bidding?.highBidder, errorMsg]);
+
+  useEffect(() => {
+    setPhrasesOpen(false);
+  }, [snapshot.roundIndex, snapshot.phase]);
 
   useEffect(() => {
     return () => {
@@ -116,6 +125,15 @@ export function OnlineArenaScreen({
   const reactionLookup = (code: OnlineReactionCode) =>
     ONLINE_REACTIONS.find((r) => r.code === code);
 
+  const visibleReactions = muteOppReactions
+    ? recentReactions.filter((ev) => ev.seat === mySeat)
+    : recentReactions;
+
+  const handleSendPhrase = (code: OnlineReactionCode) => {
+    onSendReaction(code);
+    setPhrasesOpen(false);
+  };
+
   return (
     <div className="mx-auto w-full max-w-lg px-3 sm:px-5 pt-2.5 flex flex-col min-h-[calc(100dvh-5.25rem)]">
       {/* Main Scrollable Content Above Sticky Dock */}
@@ -142,24 +160,30 @@ export function OnlineArenaScreen({
           </div>
         )}
 
-        {recentReactions.length > 0 && (
-          <div className="flex flex-wrap justify-center gap-1.5 min-h-[24px]">
-            {recentReactions.slice(-3).map((ev) => {
+        {visibleReactions.length > 0 && (
+          <div className="flex flex-wrap justify-center gap-2 min-h-[28px]">
+            {visibleReactions.slice(-3).map((ev) => {
               const meta = reactionLookup(ev.code);
               if (!meta) return null;
               const isMine = ev.seat === mySeat;
               return (
                 <div
                   key={ev.id}
-                  className={`animate-subtle-fade inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 text-[11px] font-cairo font-bold border ${
+                  className={`animate-speech-bubble inline-flex items-center gap-1.5 rounded-2xl px-3 py-1 font-cairo text-xs border shadow-sm ${
                     isMine
-                      ? 'border-[#E2D6BE]/55 bg-[#34423C] text-[#F5EFE4]'
-                      : 'border-[#E0784D]/65 bg-[#3E2A23] text-[#FFE2D6]'
+                      ? 'rounded-br-sm border-[#E2D6BE]/55 bg-[#2F3B35] text-[#F7F3EB]'
+                      : 'rounded-bl-sm border-[#E0784D]/70 bg-[#3B2620] text-[#FFE2D6]'
                   }`}
                 >
-                  <span>{meta.emoji}</span>
-                  <span className="truncate max-w-[70px]">{ev.senderName}</span>
-                  <span className="text-[10px] opacity-85">{meta.label}</span>
+                  <span
+                    className={`font-bold text-[10px] truncate max-w-[78px] ${
+                      isMine ? 'text-[#E2D6BE]' : 'text-[#FF9E78]'
+                    }`}
+                  >
+                    {ev.senderName}
+                  </span>
+                  <span className="h-3 w-px bg-current opacity-25 shrink-0" aria-hidden="true" />
+                  <span className="font-extrabold whitespace-nowrap">{meta.label}</span>
                 </div>
               );
             })}
@@ -360,43 +384,116 @@ export function OnlineArenaScreen({
               </button>
             </div>
 
-            {/* Quick Safe Reactions */}
-            <div className="grid grid-cols-6 gap-1 pt-0.5">
-              {ONLINE_REACTIONS.map((r) => (
-                <button
-                  key={r.code}
-                  type="button"
-                  onClick={() => onSendReaction(r.code)}
-                  aria-label={r.label}
-                  title={r.label}
-                  className="h-8 rounded-lg border border-[#3E4E46] bg-[#252F2B] hover:border-[#E2D6BE]/55 active:scale-95 transition flex items-center justify-center cursor-pointer text-sm"
+            {/* Text-only Quick Replies Toggle + Opponent Mute (Floating Compact Popover) */}
+            <div className="relative pt-0.5">
+              {phrasesOpen && (
+                <div
+                  role="menu"
+                  aria-label="قائمة الردود الجاهزة"
+                  className="animate-subtle-fade absolute bottom-full inset-x-0 mb-2 z-30 max-h-[168px] overflow-y-auto rounded-xl border border-[#E2D6BE]/40 bg-[#1B231F]/98 backdrop-blur-md p-2 shadow-[0_-10px_28px_rgba(0,0,0,0.45)] grid grid-cols-2 gap-1.5"
                 >
-                  {r.emoji}
+                  {ONLINE_REACTIONS.map((p) => (
+                    <button
+                      key={p.code}
+                      type="button"
+                      role="menuitem"
+                      onClick={() => handleSendPhrase(p.code)}
+                      className="min-h-[34px] px-2.5 rounded-full border border-[#E2D6BE]/30 bg-[#29342F] hover:border-[#E2D6BE]/75 active:scale-[0.97] text-xs font-cairo font-bold text-[#F5EFE4] cursor-pointer transition truncate"
+                    >
+                      {p.label}
+                    </button>
+                  ))}
+                </div>
+              )}
+
+              <div className="grid grid-cols-2 gap-1.5">
+                <button
+                  type="button"
+                  onClick={() => setPhrasesOpen((v) => !v)}
+                  aria-expanded={phrasesOpen}
+                  aria-label="قائمة الردود الجاهزة"
+                  className={`h-9 rounded-xl border active:scale-[0.98] transition inline-flex items-center justify-center gap-1.5 font-cairo font-bold text-xs cursor-pointer ${
+                    phrasesOpen
+                      ? 'border-[#E2D6BE] bg-[#34423C] text-[#F7F3EB]'
+                      : 'border-[#E2D6BE]/30 bg-[#252F2B] text-[#E2D6BE] hover:border-[#E2D6BE]/60'
+                  }`}
+                >
+                  <MessageSquare className="h-3.5 w-3.5 shrink-0" />
+                  <span>ردود</span>
                 </button>
-              ))}
+                <button
+                  type="button"
+                  onClick={onToggleMuteOppReactions}
+                  aria-pressed={muteOppReactions}
+                  aria-label={muteOppReactions ? 'إظهار ردود الخصم' : 'كتم ردود الخصم'}
+                  className={`h-9 rounded-xl border active:scale-[0.98] transition inline-flex items-center justify-center gap-1.5 font-cairo font-bold text-xs cursor-pointer ${
+                    muteOppReactions
+                      ? 'border-[#E0784D]/70 bg-[#3B2620] text-[#FF9E78]'
+                      : 'border-[#45564E] bg-[#252F2B] text-[#9EB0A6] hover:border-[#E2D6BE]/45'
+                  }`}
+                >
+                  <BellOff className="h-3.5 w-3.5 shrink-0" />
+                  <span>{muteOppReactions ? 'الخصم مكتوم' : 'كتم الخصم'}</span>
+                </button>
+              </div>
             </div>
           </div>
         );
       })()}
 
-      {/* Reactions bar during ROUND_RESULT */}
+      {/* Text-only Quick Replies bar during ROUND_RESULT */}
       {isResult && (
-        <div className="py-3 border-t border-[#E2D6BE]/12">
-          <div className="grid grid-cols-6 gap-1.5">
-            {ONLINE_REACTIONS.map((r) => (
-              <button
-                key={r.code}
-                type="button"
-                onClick={() => onSendReaction(r.code)}
-                aria-label={r.label}
-                title={r.label}
-                className="h-10 rounded-xl border border-[#45564E] bg-[#232C28] hover:border-[#E2D6BE]/60 active:scale-95 transition flex flex-col items-center justify-center cursor-pointer"
-              >
-                <span className="text-sm leading-none">{r.emoji}</span>
-                <span className="text-[9px] font-tajawal text-[#BAC9C1] mt-0.5 leading-none">{r.label}</span>
-              </button>
-            ))}
+        <div className="py-3 border-t border-[#E2D6BE]/12 space-y-2">
+          <div className="grid grid-cols-2 gap-1.5">
+            <button
+              type="button"
+              onClick={() => setPhrasesOpen((v) => !v)}
+              aria-expanded={phrasesOpen}
+              aria-label="قائمة الردود الجاهزة"
+              className={`h-10 rounded-xl border active:scale-[0.98] transition inline-flex items-center justify-center gap-1.5 font-cairo font-bold text-xs cursor-pointer ${
+                phrasesOpen
+                  ? 'border-[#E2D6BE] bg-[#34423C] text-[#F7F3EB]'
+                  : 'border-[#E2D6BE]/30 bg-[#252F2B] text-[#E2D6BE] hover:border-[#E2D6BE]/60'
+              }`}
+            >
+              <MessageSquare className="h-3.5 w-3.5 shrink-0" />
+              <span>ردود</span>
+            </button>
+            <button
+              type="button"
+              onClick={onToggleMuteOppReactions}
+              aria-pressed={muteOppReactions}
+              aria-label={muteOppReactions ? 'إظهار ردود الخصم' : 'كتم ردود الخصم'}
+              className={`h-10 rounded-xl border active:scale-[0.98] transition inline-flex items-center justify-center gap-1.5 font-cairo font-bold text-xs cursor-pointer ${
+                muteOppReactions
+                  ? 'border-[#E0784D]/70 bg-[#3B2620] text-[#FF9E78]'
+                  : 'border-[#45564E] bg-[#252F2B] text-[#9EB0A6] hover:border-[#E2D6BE]/45'
+              }`}
+            >
+              <BellOff className="h-3.5 w-3.5 shrink-0" />
+              <span>{muteOppReactions ? 'الخصم مكتوم' : 'كتم الخصم'}</span>
+            </button>
           </div>
+
+          {phrasesOpen && (
+            <div
+              role="menu"
+              aria-label="قائمة الردود الجاهزة"
+              className="animate-subtle-fade rounded-xl border border-[#E2D6BE]/28 bg-[#1B231F] p-1.5 grid grid-cols-2 gap-1.5"
+            >
+              {ONLINE_REACTIONS.map((p) => (
+                <button
+                  key={p.code}
+                  type="button"
+                  role="menuitem"
+                  onClick={() => handleSendPhrase(p.code)}
+                  className="min-h-[36px] px-2.5 rounded-full border border-[#E2D6BE]/30 bg-[#29342F] hover:border-[#E2D6BE]/75 active:scale-[0.97] text-xs font-cairo font-bold text-[#F5EFE4] cursor-pointer transition truncate"
+                >
+                  {p.label}
+                </button>
+              ))}
+            </div>
+          )}
         </div>
       )}
     </div>

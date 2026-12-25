@@ -270,6 +270,9 @@ export function loadLastConfig(): MatchConfig | null {
     if (!c || (c.format !== '5v5' && c.format !== '6v6' && c.format !== '11v11')) return null;
     if (c.difficulty !== 'easy' && c.difficulty !== 'medium' && c.difficulty !== 'hard') return null;
     if (!Array.isArray(c.selectedLeagues) || c.selectedLeagues.length === 0) return null;
+    const validLeagues = c.selectedLeagues.filter(
+      (x): x is 'top5' | 'arab' => x === 'top5' || x === 'arab'
+    );
     return {
       p1Name: typeof c.p1Name === 'string' && c.p1Name.trim() ? c.p1Name : 'أحمد',
       p2Name: typeof c.p2Name === 'string' && c.p2Name.trim() ? c.p2Name : 'زيد',
@@ -277,7 +280,7 @@ export function loadLastConfig(): MatchConfig | null {
       difficulty: c.difficulty,
       includeRetired: Boolean(c.includeRetired),
       initialBudget: typeof c.initialBudget === 'number' && c.initialBudget >= 20 ? c.initialBudget : 100,
-      selectedLeagues: c.selectedLeagues.filter((x): x is 'top5' | 'arab' => x === 'top5' || x === 'arab'),
+      selectedLeagues: validLeagues.length > 0 ? validLeagues : ['top5', 'arab'],
     };
   } catch {
     return null;

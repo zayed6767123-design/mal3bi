@@ -12,11 +12,31 @@ const PORT = Number(process.env.PORT || 3000);
 const IS_PROD = process.env.NODE_ENV === 'production';
 const WS_PATH = '/ws/rooms';
 const MAX_WS_PAYLOAD_BYTES = 8 * 1024;
+const MAX_WS_CONNECTIONS = 1000;
+const MAX_WS_CONNECTIONS_PER_IP = 12;
+
+function parseTrustProxyHops(raw: string | undefined): number {
+  if (raw === undefined || raw.trim() === '') return 1;
+  const n = Number(raw);
+  if (!Number.isFinite(n) || !Number.isInteger(n) || n < 0) return 1;
+  return Math.min(n, 10);
+}
+
+const TRUST_PROXY_HOPS = parseTrustProxyHops(process.env.TRUST_PROXY_HOPS);
+const ALLOWED_ORIGINS = new Set(
+  (process.env.ALLOWED_ORIGINS || '')
+    .split(',')
+    .map((s) => s.trim().toLowerCase())
+    .filter(Boolean)
+);
 
 function isAllowedOrigin(originHeader: string | undefined, hostHeader: string | undefined, forwardedHost: string | undefined): boolean {
   if (!originHeader) return true;
   try {
     const originHost = new URL(originHeader).host.toLowerCase();
+    if (ALLOWED_ORIGINS.size > 0) {
+      return ALLOWED_ORIGINS.has(originHost);
+    }
     const candidates = new Set<string>();
     if (hostHeader) candidates.add(hostHeader.split(',')[0].trim().toLowerCase());
     if (forwardedHost) candidates.add(forwardedHost.split(',')[0].trim().toLowerCase());
@@ -27,14 +47,30 @@ function isAllowedOrigin(originHeader: string | undefined, hostHeader: string | 
   }
 }
 
-function getClientIp(req: http.IncomingMessage): string {
-  const fwd = req.headers['x-forwarded-for'];
-  const rawFwd = Array.isArray(fwd) ? fwd[0] : fwd;
-  if (rawFwd) {
-    const first = rawFwd.split(',')[0].trim();
-    if (first) return first;
+/**
+ * Extracts client IP from the rightmost trusted proxy hop in X-Forwarded-For
+ * (avoiding client-spoofed leftmost entries and avoiding collapsing all users to proxy remoteAddress).
+ */
+export function getClientIp(
+  headers: http.IncomingHttpHeaders,
+  remoteAddress: string | undefined,
+  hops = TRUST_PROXY_HOPS
+): string {
+  if (hops > 0) {
+    const fwd = headers['x-forwarded-for'];
+    const rawFwd = Array.isArray(fwd) ? fwd.join(',') : fwd;
+    if (rawFwd) {
+      const parts = rawFwd
+        .split(',')
+        .map((p) => p.trim())
+        .filter(Boolean);
+      if (parts.length > 0) {
+        const idx = Math.max(0, parts.length - hops);
+        return parts[idx];
+      }
+    }
   }
-  return req.socket.remoteAddress || 'unknown';
+  return remoteAddress || 'unknown';
 }
 
 async function startServer() {
@@ -43,11 +79,17 @@ async function startServer() {
   const roomManager = new RoomManager();
   const aliveSockets = new WeakSet<import('ws').WebSocket>();
   const socketIps = new WeakMap<import('ws').WebSocket, string>();
+  const releasedSockets = new WeakSet<import('ws').WebSocket>();
+  const activeConnsByIp = new Map<string, number>();
 
-  app.set('trust proxy', 1);
+  app.set('trust proxy', TRUST_PROXY_HOPS);
 
   app.get('/api/health', (_req, res) => {
     res.json({ ok: true, activeRooms: roomManager.getRoomCount() });
+  });
+
+  app.use('/api', (_req, res) => {
+    res.status(404).json({ error: 'Not found' });
   });
 
   const wss = new WebSocketServer({
@@ -55,10 +97,22 @@ async function startServer() {
     maxPayload: MAX_WS_PAYLOAD_BYTES,
   });
 
+  const releaseSocket = (ws: import('ws').WebSocket) => {
+    if (releasedSockets.has(ws)) return;
+    releasedSockets.add(ws);
+    const ip = socketIps.get(ws);
+    if (ip) {
+      const next = (activeConnsByIp.get(ip) || 1) - 1;
+      if (next <= 0) activeConnsByIp.delete(ip);
+      else activeConnsByIp.set(ip, next);
+    }
+    roomManager.handleDisconnect(ws);
+  };
+
   const heartbeatInterval = setInterval(() => {
     for (const ws of wss.clients) {
       if (!aliveSockets.has(ws)) {
-        roomManager.handleDisconnect(ws);
+        releaseSocket(ws);
         ws.terminate();
         continue;
       }
@@ -66,6 +120,7 @@ async function startServer() {
       try {
         ws.ping();
       } catch {
+        releaseSocket(ws);
         ws.terminate();
       }
     }
@@ -96,14 +151,25 @@ async function startServer() {
       return;
     }
 
+    const clientIp = getClientIp(req.headers, req.socket.remoteAddress, TRUST_PROXY_HOPS);
+    const ipCount = activeConnsByIp.get(clientIp) || 0;
+    const perIpCap = clientIp === 'unknown' ? 40 : MAX_WS_CONNECTIONS_PER_IP;
+    if (wss.clients.size >= MAX_WS_CONNECTIONS || ipCount >= perIpCap) {
+      socket.write('HTTP/1.1 429 Too Many Requests\r\n\r\n');
+      socket.destroy();
+      return;
+    }
+
     wss.handleUpgrade(req, socket, head, (ws) => {
       wss.emit('connection', ws, req);
     });
   });
 
   wss.on('connection', (ws, req) => {
+    const clientIp = getClientIp(req.headers, req.socket.remoteAddress, TRUST_PROXY_HOPS);
     aliveSockets.add(ws);
-    socketIps.set(ws, getClientIp(req));
+    socketIps.set(ws, clientIp);
+    activeConnsByIp.set(clientIp, (activeConnsByIp.get(clientIp) || 0) + 1);
 
     ws.on('pong', () => {
       aliveSockets.add(ws);
@@ -117,11 +183,11 @@ async function startServer() {
     });
 
     ws.on('close', () => {
-      roomManager.handleDisconnect(ws);
+      releaseSocket(ws);
     });
 
     ws.on('error', () => {
-      roomManager.handleDisconnect(ws);
+      releaseSocket(ws);
     });
   });
 

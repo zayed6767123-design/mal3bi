@@ -1,7 +1,7 @@
 export type Position = 'GK' | 'DEF' | 'MID' | 'FWD';
 
 /** Source group inside the dataset */
-export type LeagueGroup = 'top5' | 'saudi' | 'arab' | 'jordan';
+export type LeagueGroup = 'top5' | 'other' | 'saudi' | 'arab' | 'jordan';
 
 /** Simplified user-facing league toggle requested by user */
 export type LeagueFilter = 'top5' | 'arab';
@@ -34,6 +34,7 @@ export interface Player {
   kitSecondary: string;
   kitPattern: KitPattern;
   summaryAr: string;
+  clubCheckedAt?: string;
   verifiedPhoto?: string;
 }
 
@@ -144,7 +145,7 @@ export const POSITION_LABELS: Record<Position, string> = {
 };
 
 export const LEAGUE_FILTER_LABELS: Record<LeagueFilter, string> = {
-  top5: 'الدوريات الخمس الكبرى',
+  top5: 'النجوم العالميين',
   arab: 'الدوري العربي',
 };
 
